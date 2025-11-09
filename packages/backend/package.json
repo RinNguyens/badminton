@@ -13,6 +13,7 @@
     "typescript": "catalog:"
   },
   "dependencies": {
+    "@convex-dev/auth": "^0.0.90",
     "convex": "catalog:"
   }
 }

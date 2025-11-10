@@ -1,7 +1,11 @@
 packages:
   - apps/*
   - packages/*
+
 catalog:
+  '@types/node': ^20
   convex: ^1.27.0
-  "@types/node": ^20
   typescript: ^5
+
+ignoredBuiltDependencies:
+  - '@clerk/shared'

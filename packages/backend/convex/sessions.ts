@@ -104,6 +104,73 @@ export const getGroupSessions = query({
   },
 });
 
+// Get all sessions (for debugging)
+export const getAllSessions = query({
+  args: {},
+  handler: async (ctx) => {
+    const sessions = await ctx.db.query("sessions").collect();
+
+    // Get creator details for each session
+    const sessionsWithCreators = await Promise.all(
+      sessions.map(async (session) => {
+        const creator = await ctx.db.get(session.createdBy);
+        const group = await ctx.db.get(session.groupId);
+        return {
+          ...session,
+          creatorName: creator?.name || "Unknown",
+          groupName: group?.name || "Unknown Group",
+        };
+      })
+    );
+
+    return sessionsWithCreators;
+  },
+});
+
+
+// Get session by name
+export const getSessionByName = query({
+  args: {
+    sessionName: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const session = await ctx.db
+      .query("sessions")
+      .withIndex("by_name", (q) => q.eq("name", args.sessionName))
+      .first();
+
+    if (!session) {
+      return null;
+    }
+
+    // Get participants
+    const participants = await ctx.db
+      .query("sessionParticipants")
+      .withIndex("by_session_id", (q) => q.eq("sessionId", session._id))
+      .collect();
+
+    const participantDetails = await Promise.all(
+      participants.map(async (participant) => {
+        const user = await ctx.db.get(participant.userId);
+        return {
+          ...user,
+          participationStatus: participant.status,
+          votedAt: participant.votedAt,
+        };
+      })
+    );
+
+    // Get group details
+    const group = await ctx.db.get(session.groupId);
+
+    return {
+      ...session,
+      groupName: group?.name || "Unknown Group",
+      participants: participantDetails.filter(p => p !== null),
+    };
+  },
+});
+
 // Get session details with participants
 export const getSessionDetails = query({
   args: {
@@ -436,5 +503,56 @@ export const cancelParticipation = mutation({
     }
 
     return args.sessionId;
+  },
+});
+
+// Confirm participation in a session
+export const confirmParticipation = mutation({
+  args: {
+    sessionId: v.id("sessions"),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new Error("Not authenticated");
+    }
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", userId))
+      .first();
+
+    if (!user) {
+      throw new Error("User profile not found");
+    }
+
+    // Find participation record
+    const participation = await ctx.db
+      .query("sessionParticipants")
+      .withIndex("by_user_id", (q) => q.eq("userId", user._id))
+      .filter((q) => q.eq(q.field("sessionId"), args.sessionId))
+      .first();
+
+    if (!participation) {
+      throw new Error("Not participating in this session");
+    }
+
+    if (participation.status === "playing") {
+      throw new Error("Already confirmed participation");
+    }
+
+    if (participation.status === "declined") {
+      throw new Error("Cannot confirm after declining");
+    }
+
+    const now = Date.now();
+
+    // Update participation status
+    await ctx.db.patch(participation._id, {
+      status: "playing",
+      confirmedAt: now,
+    });
+
+    return participation._id;
   },
 });

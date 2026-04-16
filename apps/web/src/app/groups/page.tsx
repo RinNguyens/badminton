@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useQuery } from "convex/react";
 import { useUser } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,68 +8,13 @@ import { Badge } from "@/components/ui/badge";
 import { CreateGroupModal } from "@/components/create-group-modal";
 import { GroupOverview } from "@/components/group-overview";
 import { CreateSessionModal } from "@/components/create-session-modal";
-import { UsersIcon, PlusIcon, Share2Icon, TrendingUpIcon, CalendarIcon, CalendarDaysIcon } from "lucide-react";
-
-interface Group {
-  _id: string;
-  name: string;
-  description?: string;
-  inviteCode: string;
-  memberCount: number;
-  createdAt: number;
-  membershipRole: "admin" | "member";
-  joinedAt: number;
-}
+import { api } from "@convex/_generated/api";
+import { UsersIcon, Share2Icon, CalendarIcon, CalendarDaysIcon } from "lucide-react";
 
 export default function GroupsPage() {
-  const { isSignedIn, user } = useUser();
-  const [groups, setGroups] = useState<Group[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (isSignedIn) {
-      fetchGroups();
-    }
-  }, [isSignedIn]);
-
-  const fetchGroups = async () => {
-    try {
-      // This will be replaced with actual Convex query
-      // const userGroups = await getUserGroups();
-      // For now, showing placeholder data
-      const mockGroups: Group[] = [
-        {
-          _id: "mock-group-1",
-          name: "Weekend Warriors",
-          description: "Competitive weekend badminton for experienced players",
-          inviteCode: "WKND123",
-          memberCount: 12,
-          createdAt: Date.now() - 30 * 24 * 60 * 60 * 1000, // 30 days ago
-          membershipRole: "admin",
-          joinedAt: Date.now() - 30 * 24 * 60 * 60 * 1000,
-        },
-        {
-          _id: "mock-group-2",
-          name: "Casual Tuesday Players",
-          description: "Relaxed games for all skill levels",
-          inviteCode: "CAS456",
-          memberCount: 8,
-          createdAt: Date.now() - 60 * 24 * 60 * 60 * 1000, // 60 days ago
-          membershipRole: "member",
-          joinedAt: Date.now() - 45 * 24 * 60 * 60 * 1000,
-        },
-      ];
-      setGroups(mockGroups);
-    } catch (error) {
-      console.error("Error fetching groups:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGroupCreated = (newGroup: Group) => {
-    setGroups(prev => [newGroup, ...prev]);
-  };
+  const { isSignedIn } = useUser();
+  const groups = useQuery(api.groups.getUserGroups);
+  const loading = groups === undefined;
 
   if (!isSignedIn) {
     return (
@@ -123,7 +68,7 @@ export default function GroupsPage() {
                 }
               />
             )}
-            <Button variant="outline">
+            <Button onClick={() => window.location.href = "/groups/join"} variant="outline">
                 <UsersIcon className="w-4 h-4 mr-2" />
                 Join Group
               </Button>

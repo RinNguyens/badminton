@@ -47,14 +47,15 @@ export const generateTeams = mutation({
       throw new Error("Only group admins or session creators can generate teams");
     }
 
-    // Get all participants for this session
+    // Get only confirmed participants for this session (status = "playing")
     const participants = await ctx.db
       .query("sessionParticipants")
       .withIndex("by_session_id", (q) => q.eq("sessionId", args.sessionId))
+      .filter((q) => q.eq(q.field("status"), "playing"))
       .collect();
 
     if (participants.length < session.minPlayers) {
-      throw new Error("Not enough players to generate teams");
+      throw new Error(`Not enough confirmed players (${participants.length}/${session.minPlayers}) to generate teams. Participants must first confirm they're playing.`);
     }
 
     // Get player details including ELO ratings

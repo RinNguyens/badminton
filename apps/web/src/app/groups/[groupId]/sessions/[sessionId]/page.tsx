@@ -31,7 +31,6 @@ import {
 import { TeamGenerator } from "@/components/team-generator";
 import { ConfirmedTeamsDisplay } from "@/components/confirmed-teams-display";
 import { MatchSchedule } from "@/components/match-schedule";
-import { SessionDebug } from "@/components/session-debug";
 
 interface Participant {
   _id: string;
@@ -742,10 +741,6 @@ export default function SessionDetailsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {/* Debug Component - Only show in development */}
-                {process.env.NODE_ENV === "development" && (
-                  <SessionDebug sessionId={sessionId} />
-                )}
                 <TeamGenerator
                   sessionId={sessionId}
                   sessionType={session.sessionType}

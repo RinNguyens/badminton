@@ -47,6 +47,31 @@ export default defineSchema({
 	}).index("by_group_id", ["groupId"])
 	 .index("by_user_id", ["userId"]),
 
+	// Group join requests with voting
+	groupJoinRequests: defineTable({
+		groupId: v.id("groups"),
+		requesterId: v.id("users"),
+		status: v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected")),
+		positiveVotes: v.number(), // Number of members who voted to approve
+		negativeVotes: v.number(), // Number of members who voted to reject
+		totalMembers: v.number(), // Total members who can vote
+		threshold: v.number(), // Minimum positive votes needed to approve
+		message: v.optional(v.string()), // Optional message from requester
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	}).index("by_group_id", ["groupId"])
+	 .index("by_status", ["status"])
+	 .index("by_requester", ["requesterId"]),
+
+	// Individual votes for group join requests
+	groupJoinVotes: defineTable({
+		requestId: v.id("groupJoinRequests"),
+		voterId: v.id("users"),
+		vote: v.union(v.literal("approve"), v.literal("reject")),
+		votedAt: v.number(),
+	}).index("by_request_id", ["requestId"])
+	 .index("by_voter_id", ["voterId"]),
+
 	// Badminton sessions
 	sessions: defineTable({
 		groupId: v.id("groups"),
@@ -73,14 +98,16 @@ export default defineSchema({
 	 .index("by_status", ["status"])
 	 .index("by_name", ["name"]),
 
-	// Session participation (voting)
+	// Session participation (voting and confirmation)
 	sessionParticipants: defineTable({
 		sessionId: v.id("sessions"),
 		userId: v.id("users"),
-		status: v.union(v.literal("voted"), v.literal("confirmed"), v.literal("declined")),
+		status: v.union(v.literal("voted"), v.literal("confirmed"), v.literal("playing"), v.literal("declined")),
 		votedAt: v.number(),
+		confirmedAt: v.optional(v.number()), // When user confirmed they're actually playing
 	}).index("by_session_id", ["sessionId"])
-	 .index("by_user_id", ["userId"]),
+	 .index("by_user_id", ["userId"])
+	 .index("by_status", ["status"]),
 
 	// Teams generated for sessions
 	teams: defineTable({
